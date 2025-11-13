@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+
+{% block title %}마이페이지{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="news-section">
+        <h2>내가 저장한 뉴스</h2>
+        <p>{{ session.username }}님, 안녕하세요! 여기에 저장하신 뉴스들이 있습니다.</p>
+        <hr>
+    </div>
+
+    {% if articles %}
+    <div class="search-results-grid">
+        {% for article in articles %}
+        <div class="news-card">
+            {% if article.image_url %}
+            <img src="{{ article.image_url }}" alt="뉴스 이미지">
+            {% endif %}
+            <div class="news-card-content">
+                <h3 class="news-card-title"><a href="{{ article.source }}" target="_blank">{{ article.title }}</a></h3>
+                <p>{{ article.date.strftime('%Y-%m-%d') if article.date else 'N/A' }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-results">
+        <p>아직 저장한 뉴스가 없습니다. <a href="{{ url_for('index') }}">뉴스를 찾아 저장해보세요!</a></p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+<nav class="navbar">
+    <div class="container">
+        <a href="{{ url_for('index') }}" class="logo">ReTo</a>
+        <div style="display: flex; align-items: center;">
+            <form action="/search" method="GET" id="search-form">
+                <div class="search-container">
+                    <img src="{{ url_for('static',filename='img/search_icon.svg')}}" alt="검색 아이콘" class="search-icon">
+                </div>
+            </form>
+            <button type="button" id="calendar-button" class="calendar-button">
+                <img src="{{ url_for('static',filename='img/calendar_icon.svg')}}" alt="달력 아이콘" class="calendar-icon">
+            </button>
+        </div>
+        <div>
+            {% if session.user_id %}
+                <a href="{{ url_for('mypage') }}">마이페이지</a>
+                <a href="{{ url_for('logout') }}">로그아웃</a>
+            {% else %}
+                <a href="{{ url_for('login') }}">로그인</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('search-input');
+    searchInput.addEventListener('keypress', function(event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            document.getElementById('search-form').submit();
+        }
+    });
+
+    const calendarButton = document.getElementById('calendar-button');
+
+    // Fetch all news dates and then initialize the calendar
+    fetch('/news_dates')
+        .then(response => response.json())
+        .then(newsDates => {
+            flatpickr(calendarButton, {
+                dateFormat: "Y-m-d",
+                appendTo: document.body,
+                onDayCreate: function(dObj, dStr, fp, dayElem) {
+                    // Timezone-safe date string creation
+                    const y = dayElem.dateObj.getFullYear();
+                    const m = String(dayElem.dateObj.getMonth() + 1).padStart(2, '0');
+                    const d = String(dayElem.dateObj.getDate()).padStart(2, '0');
+                    const date = `${y}-${m}-${d}`;
+
+                    if (newsDates.includes(date)) {
+                        dayElem.innerHTML += "<span class='event-dot'></span>";
+                    }
+                },
+                onChange: function(selectedDates, dateStr, instance) {
+                    if (selectedDates.length > 0) {
+                        // Fetch all news for the selected date
+                        fetch(`/news_by_date?date=${dateStr}`)
+                            .then(response => response.json())
+                            .then(data => {
+                                const newsDisplay = document.getElementById('past-news-section');
+                                if (!newsDisplay) return;
+
+                                let content = `<h2>${dateStr} 뉴스</h2>`;
+                                if (data.articles && data.articles.length > 0) {
+                                    data.articles.forEach(item => {
+                                        content += `
+                                            <div class="news-card">
+                                                ${item.image_url ? `<img src="${item.image_url}" alt="News Image">` : ''}
+                                                <div class="news-card-content">
+                                                    <h3 class="news-card-title"><a href="${item.url || item.source}" target="_blank">${item.title}</a></h3>
+                                                    <p>${new Date(item.date).toLocaleDateString()}</p>
+                                                </div>
+                                            </div>
+                                        `;
+                                    });
+                                } else {
+                                    content += '<p>해당 날짜의 뉴스가 없습니다.</p>';
+                                }
+                                newsDisplay.innerHTML = content;
+                            })
+                            .catch(error => console.error('Error fetching news by date:', error));
+                    }
+                }
+            });
+        })
+        .catch(error => console.error('Error fetching news dates:', error));
+});
+</script>
+<style>
+    /* 달력 버튼 스타일 */
+    .calendar-button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 0;
+        margin-left: 5px; /* 검색 입력창과의 간격 */
+        display: flex;
+        align-items: center;
+    }
+
+    .calendar-button .calendar-icon {
+        width: 20px; /* 아이콘 크기 조절 */
+        height: 20px;
+    }
+
+    /* Flatpickr 스타일 오버라이드 */
+    .flatpickr-calendar {
+        z-index: 9999; /* 다른 요소 위에 표시되도록 z-index 설정 */
+    }
+
+    .event-dot {
+        height: 6px;
+        width: 6px;
+        background-color: #4CAF50; /* Green dot */
+        border-radius: 50%;
+        display: block;
+        position: absolute;
+        bottom: 4px;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+</style>

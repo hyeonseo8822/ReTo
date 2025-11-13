@@ -1,0 +1,83 @@
+{% extends "layout.html" %}
+
+{% block title %}홈{% endblock %}
+
+{% block content %}
+<div class="two-column-layout">
+    <div class="column">
+        <div class="news-section">
+            <h2>{{ latest_news_date }}</h2>
+            {% for article in latest_articles %}
+            <div class="news-card">
+                {% if article.image_url %}
+                <img src="{{ article.image_url }}" alt="뉴스 이미지">
+                {% endif %}
+                <div class="news-card-content">
+                    <h3 class="news-card-title"><a href="{{ article.source }}" target="_blank">{{ article.title }}</a></h3>
+                    <p>{{ article.date.strftime('%Y-%m-%d') if article.date else 'N/A' }}</p>
+                    {% if session.user_id %}
+                    <button class="btn-save" data-news-id="{{ article.id }}">저장</button>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <p>최신 뉴스가 없습니다.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="column">
+        <div class="news-section" id="past-news-section">
+            <h2>{{ past_title }}: {{ right_column_date }}</h2>
+            {% for article in past_articles %}
+            <div class="news-card">
+                {% if article.image_url %}
+                <img src="{{ article.image_url }}" alt="뉴스 이미지">
+                {% endif %}
+                <div class="news-card-content">
+                    <h3 class="news-card-title"><a href="{{ article.source }}" target="_blank">{{ article.title }}</a></h3>
+                    <p>{{ article.date.strftime('%Y-%m-%d') if article.date else 'N/A' }}</p>
+                    {% if session.user_id %}
+                    <button class="btn-save" data-news-id="{{ article.id }}">저장</button>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <p>과거 뉴스가 없습니다.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% if session.user_id %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const saveButtons = document.querySelectorAll('.btn-save');
+    saveButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const newsId = this.dataset.newsId;
+            const formData = new FormData();
+            formData.append('news_id', newsId);
+
+            fetch('/save_news', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    this.textContent = '✓ 저장됨';
+                    this.disabled = true;
+                } else {
+                    alert(data.message || '저장에 실패했습니다.');
+                }
+            })
+            .catch(error => {
+                console.error('Error saving news:', error);
+                alert('저장 중 오류가 발생했습니다.');
+            });
+        });
+    });
+});
+</script>
+{% endif %}
+{% endblock %}
